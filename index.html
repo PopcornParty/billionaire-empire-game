@@ -192,6 +192,52 @@ function advanceDevelopments(){
   log('Construction completed: '+d.name+'. The property is now generating rental income.');
  });
 }
+const PROPERTY_MARKET=[
+ {id:'p1',name:'High Street Retail Unit',type:'Retail',city:'Southend-on-Sea',price:68000,rent:13,upkeep:2},
+ {id:'p2',name:'Neighbourhood Office Suite',type:'Office',city:'Bristol',price:112000,rent:21,upkeep:4},
+ {id:'p3',name:'Small Industrial Workshop',type:'Industrial',city:'Leeds',price:89500,rent:19,upkeep:5},
+ {id:'p4',name:'City Centre Café Premises',type:'Hospitality',city:'Manchester',price:154000,rent:29,upkeep:7},
+ {id:'p5',name:'Distribution Warehouse',type:'Logistics',city:'Birmingham',price:245000,rent:46,upkeep:12}
+];
+function propertyTotals(){
+ const value=(state.properties||[]).reduce((s,p)=>s+p.value,0),rent=(state.properties||[]).reduce((s,p)=>s+(p.tenant===false?0:p.rent),0),costs=(state.properties||[]).reduce((s,p)=>s+p.upkeep+p.value*.000015,0);
+ return {value,rent,costs,net:rent-costs};
+}
+function buyProperty(id){
+ const o=PROPERTY_MARKET.find(x=>x.id===id);if(!o)return;
+ if(state.properties.some(p=>p.marketId===id))return;
+ openModal('Buy '+esc(o.name),'Acquire this commercial property and collect rent from its tenant.', '<div class="marketrow"><span>Purchase price</span><b>'+fmt(o.price)+'</b></div><div class="marketrow"><span>Rent / hr</span><b>'+fmt(o.rent)+'</b></div><div class="marketrow"><span>Upkeep / hr</span><b>'+fmt(o.upkeep)+'</b></div>',()=>{
+  if(state.cash<o.price){toast('Not enough cash to buy this property.');return}
+  state.cash-=o.price;state.properties.push({id:'property-'+o.id+'-'+Date.now(),marketId:o.id,name:o.name,type:o.type,city:o.city,value:o.price,rent:o.rent,upkeep:o.upkeep,quality:60,purchasedDay:state.day,tenant:true});
+  log('Bought '+o.name+' in '+o.city+' for '+fmt(o.price)+'.');render();toast('Property acquired.');
+ },'Buy property');
+}
+function renovateProperty(id){
+ const p=state.properties.find(x=>x.id===id);if(!p)return;
+ const cost=Math.max(1500,Math.round(p.value*.08)),rentBoost=Math.max(2,Math.round(p.rent*.12));
+ openModal('Renovate '+esc(p.name),'Improve the building to support higher rent and a stronger sale value.', '<div class="marketrow"><span>Renovation cost</span><b>'+fmt(cost)+'</b></div><div class="marketrow"><span>Estimated rent increase</span><b>+'+fmt(rentBoost)+'/hr</b></div>',()=>{
+  if(state.cash<cost){toast('Not enough cash for this renovation.');return}
+  state.cash-=cost;p.value+=Math.round(cost*.75);p.rent+=rentBoost;p.upkeep+=Math.max(1,Math.round(p.upkeep*.08));p.quality=Math.min(100,(p.quality||60)+12);
+  log('Renovated '+p.name+' for '+fmt(cost)+'. Rent increased by '+fmt(rentBoost)+'/hr.');render();toast('Renovation completed.');
+ },'Renovate property');
+}
+function sellProperty(id){
+ const p=state.properties.find(x=>x.id===id);if(!p)return;
+ const offer=Math.round(p.value*.88);
+ openModal('Sell '+esc(p.name),'A buyer has offered '+fmt(offer)+'.', '<div class="marketrow"><span>Estimated market value</span><b>'+fmt(p.value)+'</b></div><div class="marketrow"><span>Sale offer</span><b>'+fmt(offer)+'</b></div>',()=>{
+  state.cash+=offer;state.properties=state.properties.filter(x=>x.id!==id);log('Sold '+p.name+' for '+fmt(offer)+'.');render();toast('Property sold.');
+ },'Accept offer');
+}
+function renderProperties(){
+ const list=document.getElementById('propertyList'),market=document.getElementById('propertyMarket');if(!list||!market)return;
+ const t=propertyTotals();
+ document.getElementById('propertyValue').textContent=fmt(t.value);
+ document.getElementById('propertyRent').textContent=fmt(t.rent);
+ document.getElementById('propertyCosts').textContent=fmt(t.costs);
+ document.getElementById('propertyNet').textContent=fmt(t.net);
+ list.innerHTML=state.properties.map(p=>'<div class="business"><div class="biztop"><div><div class="bizname">'+esc(p.name)+' <span class="tag">'+esc(p.type)+'</span></div><div class="muted" style="font-size:11px">'+esc(p.city)+' · Purchased day '+p.purchasedDay+'</div></div><b>'+fmt(p.value)+'</b></div><div class="bizmetrics"><div><span>Rent / hr</span><b>'+fmt(p.tenant===false?0:p.rent)+'</b></div><div><span>Upkeep / hr</span><b>'+fmt(p.upkeep+p.value*.000015)+'</b></div><div><span>Tenant status</span><b>'+(p.tenant===false?'Vacant':'Occupied')+'</b></div></div><div class="bizactions"><button class="ghost" onclick="renovateProperty(\''+p.id+'\')">Renovate</button><button class="ghost" onclick="sellProperty(\''+p.id+'\')">Sell property</button></div></div>').join('')||'<div class="empty">No property owned yet. Acquire a commercial property or develop a site.</div>';
+ market.innerHTML=PROPERTY_MARKET.filter(o=>!state.properties.some(p=>p.marketId===o.id)).map(o=>'<div class="opportunity"><div class="eyebrow">'+esc(o.type)+' · '+esc(o.city)+'</div><h3>'+esc(o.name)+'</h3><div class="price">'+fmt(o.price)+'</div><div class="marketrow"><span>Rent / hr</span><b>'+fmt(o.rent)+'</b></div><div class="marketrow"><span>Upkeep / hr</span><b>'+fmt(o.upkeep)+'</b></div><button style="width:100%;margin-top:12px" onclick="buyProperty(\''+o.id+'\')">Acquire property</button></div>').join('')||'<div class="empty">You own every listed property. New opportunities may appear later.</div>';
+}
 function tickPropertyMarket(){
  state.properties.forEach(p=>{
   const change=(Math.random()-.47)*.0018+(state.confidence-65)*.000003;
