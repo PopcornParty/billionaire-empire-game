@@ -476,7 +476,7 @@ function cancelRepaymentPlan(){
  state.repaymentPlan=null;log("Cancelled the automatic debt repayment plan.");render();toast("Repayment plan cancelled.");
 }
 function processRepaymentPlan(){
- const plan=state.repaymentPlan;if(!plan||state.debt<=0)return;
+ const plan=state.repaymentPlan;if(!plan)return;if(state.debt<=0){state.repaymentPlan=null;return}
  if((state.totalHours||0)<(plan.nextDue||0))return;
  if((state.administrationHours||0)>0){plan.nextDue+=168;log("Scheduled debt repayment deferred during company administration.");return}
  if(state.cash>=plan.amount){
