@@ -154,75 +154,43 @@ const DEVELOPMENT_SITES=[
 function renderDevelopments(){
  const market=document.getElementById('developmentMarket'),list=document.getElementById('developmentList');if(!market||!list)return;
  market.innerHTML=DEVELOPMENT_SITES.filter(o=>!state.properties.some(p=>p.developmentId===o.id)&&!state.developments.some(d=>d.id===o.id)).map(o=>'<div class="opportunity"><div class="eyebrow">'+esc(o.type)+' · '+esc(o.city)+'</div><h3>'+esc(o.name)+'</h3><div class="price">'+fmt(o.site+o.build)+'</div><div class="marketrow"><span>Land purchase</span><b>'+fmt(o.site)+'</b></div><div class="marketrow"><span>Construction budget</span><b>'+fmt(o.build)+'</b></div><div class="marketrow"><span>Build time</span><b>'+Math.round(o.hours/24)+' days</b></div><div class="marketrow"><span>Projected value</span><b>'+fmt(o.finishedValue)+'</b></div><div class="marketrow"><span>Projected rent / hr</span><b>'+fmt(o.rent)+'</b></div><button style="width:100%;margin-top:12px" onclick="startDevelopment(\''+o.id+'\')">Acquire site & build</button></div>').join('')||'<div class="empty">No development sites currently available.</div>';
- list.innerHTML=state.developments.map(d=>'<div class="business"><div class="biztop"><div><div class="bizname">'+esc(d.name)+' <span class="tag">UNDER CONSTRUCTION</span></div><div class="muted" style="font-size:11px">'+esc(d.city)+' · Site acquired day '+d.startedDay+'</div></div><b>'+fmt(d.siteValue+d.spent)+'</b></div><div class="bizmetrics"><div><span>Construction progress</span><b>'+Math.round(100*(1-d.hoursLeft/d.totalHours))+'%</b></div><div><span>Time remaining</span><b>'+Math.ceil(d.hoursLeft/24)+' days</b></div><div><span>Budget invested</span><b>'+fmt(d.siteValue+d.spent)+'</b></div></div><div class="progress" style="height:7px;background:var(--line);border-radius:8px;overflow:hidden"><div style="height:100%;width:'+Math.max(0,Math.min(100,100*(1-d.hoursLeft/d.totalHours)))+'%;background:var(--accent)"></div></div><div class="bizactions"><button class="ghost" onclick="cancelDevelopment(\''+d.id+'\')">Sell site / cancel</button></div></div>').join('')||'<div class="empty">No active construction projects.</div>';
+ list.innerHTML=state.developments.map(d=>'<div class="business"><div class="biztop"><div><div class="bizname">'+esc(d.name)+' <span class="tag">UNDER CONSTRUCTION</span></div><div class="muted" style="font-size:11px">'+esc(d.city)+' · Site acquired day '+d.startedDay+'</div></div><b>'+fmt(d.siteValue+d.spent)+'</b></div><div class="bizmetrics"><div><span>Construction progress</span><b>'+Math.round(100*(1-d.hoursLeft/d.totalHours))+'%</b></div><div><span>Time remaining</span><b>'+Math.ceil(d.hoursLeft/24)+' days</b></div><div><span>Capital paid</span><b>'+fmt(d.siteValue+d.spent)+'</b></div></div><div class="marketrow"><span>Construction balance</span><b>'+fmt(d.constructionRemaining||0)+'</b></div><div class="marketrow"><span>Project loan outstanding</span><b>'+fmt(d.loanBalance||0)+'</b></div>'+((d.paymentPaused)?'<p class="muted" style="color:var(--danger)">Construction paused: insufficient cash for the next instalment.</p>':'')+'<div class="progress" style="height:7px;background:var(--line);border-radius:8px;overflow:hidden"><div style="height:100%;width:'+Math.max(0,Math.min(100,100*(1-d.hoursLeft/d.totalHours)))+'%;background:var(--accent)"></div></div><div class="bizactions"><button class="ghost" onclick="cancelDevelopment(\''+d.id+'\')">Sell site / cancel</button></div></div>').join('')||'<div class="empty">No active construction projects.</div>';
 }
 function startDevelopment(id){
  const o=DEVELOPMENT_SITES.find(x=>x.id===id);if(!o||state.developments.some(d=>d.id===id)||state.properties.some(p=>p.developmentId===id))return;
- const total=o.site+o.build;
- openModal('Develop '+esc(o.name),'Buy the land and commit the full construction budget upfront. The site cannot generate rent until the building is complete.','<div class="marketrow"><span>Land</span><b>'+fmt(o.site)+'</b></div><div class="marketrow"><span>Construction</span><b>'+fmt(o.build)+'</b></div><div class="marketrow"><span>Total investment</span><b>'+fmt(total)+'</b></div><div class="marketrow"><span>Build time</span><b>'+Math.round(o.hours/24)+' days</b></div><p class="muted">Construction costs are paid upfront in this version. Completion converts the project into an income-producing property.</p>',()=>{
-  if(state.cash<total){toast('Not enough available cash for the full development.');return}
-  state.cash-=total;state.developments.push({...o,hoursLeft:o.hours,totalHours:o.hours,siteValue:o.site,spent:o.build,startedDay:state.day});
-  log('Started construction of '+o.name+'. Total capital committed: '+fmt(total)+'.');render();toast('Development project started.');
- },'Commit development capital');
+ const total=o.site+o.build,loan=Math.round(total*.6),deposit=Math.round(o.build*.1);
+ const fields='<div class="marketrow"><span>Land</span><b>'+fmt(o.site)+'</b></div><div class="marketrow"><span>Construction budget</span><b>'+fmt(o.build)+'</b></div><div class="marketrow"><span>Initial construction deposit</span><b>'+fmt(deposit)+'</b></div><div class="field"><label>DEVELOPMENT FINANCE</label><select id="developmentFinance"><option value="0">No loan · pay from cash</option><option value="1">Borrow 60% of total project cost</option></select></div><p class="muted">Pay for the land and a 10% construction deposit now. The remaining construction balance is paid in equal hourly instalments during the build. The optional loan funds 60% of total project cost and accrues interest at your company loan rate.</p>';
+ openModal('Develop '+esc(o.name),'Acquire the site and fund construction in stages.',fields,()=>{
+  const borrowing=document.getElementById('developmentFinance').value==='1'?loan:0,required=o.site+deposit-borrowing;
+  if(state.cash<required){toast('Not enough cash for the land and initial deposit.');return}
+  state.cash-=required;state.debt+=borrowing;
+  state.developments.push({...o,hoursLeft:o.hours,totalHours:o.hours,siteValue:o.site,spent:deposit,constructionPaid:deposit,constructionRemaining:o.build-deposit,deposit,loanBalance:borrowing,startedDay:state.day});
+  log('Started '+o.name+'. Initial cash contribution: '+fmt(required)+(borrowing?' · development loan: '+fmt(borrowing):'')+'.');render();toast('Development project started.');
+ },'Start development');
 }
 function cancelDevelopment(id){
  const d=state.developments.find(x=>x.id===id);if(!d)return;
- const recovery=Math.round((d.siteValue+d.spent)*.72);
- openModal('Cancel '+esc(d.name),'Sell the site and partially completed works for '+fmt(recovery)+'? You will lose part of the capital invested.', '<div class="marketrow"><span>Capital invested</span><b>'+fmt(d.siteValue+d.spent)+'</b></div><div class="marketrow"><span>Estimated recovery</span><b>'+fmt(recovery)+'</b></div>',()=>{
-  state.cash+=recovery;state.developments=state.developments.filter(x=>x.id!==id);
-  log('Cancelled '+d.name+' and recovered '+fmt(recovery)+'.');render();toast('Development cancelled.');
+ const recovery=Math.round((d.siteValue+(d.constructionPaid||d.spent||0))*.72),loanRepayment=Math.min(d.loanBalance||0,recovery),cashRecovery=recovery-loanRepayment;
+ openModal('Cancel '+esc(d.name),'Sell the site and completed works. Any outstanding project loan is repaid from sale proceeds first.', '<div class="marketrow"><span>Estimated sale proceeds</span><b>'+fmt(recovery)+'</b></div><div class="marketrow"><span>Project loan repaid</span><b>'+fmt(loanRepayment)+'</b></div><div class="marketrow"><span>Cash returned</span><b>'+fmt(cashRecovery)+'</b></div>',()=>{
+  state.cash+=cashRecovery;state.debt=Math.max(0,state.debt-loanRepayment);state.developments=state.developments.filter(x=>x.id!==id);
+  log('Cancelled '+d.name+'. Sale proceeds '+fmt(recovery)+', loan repaid '+fmt(loanRepayment)+'.');render();toast('Development cancelled.');
  },'Sell development site');
 }
 function advanceDevelopments(){
  state.developments.slice().forEach(d=>{
+  if((d.constructionRemaining||0)>0){
+   const instalment=Math.min(d.constructionRemaining,Math.max(1,(d.build-(d.deposit||0))/Math.max(1,d.totalHours)));
+   if(state.cash+0.001<instalment){d.paymentPaused=true;return}
+   state.cash-=instalment;d.constructionRemaining=Math.max(0,d.constructionRemaining-instalment);d.constructionPaid=(d.constructionPaid||0)+instalment;d.spent=d.constructionPaid;d.paymentPaused=false;
+  }
   d.hoursLeft=Math.max(0,d.hoursLeft-1);
   if(d.hoursLeft>0)return;
-  const o=DEVELOPMENT_SITES.find(x=>x.id===d.id);if(!o)return;
-  state.properties.push({id:'built-'+d.id,developmentId:d.id,name:d.name,type:o.type,city:d.city,value:o.finishedValue,rent:o.rent,upkeep:o.upkeep,quality:76,purchasedDay:state.day,tenant:true});
+  if((d.constructionRemaining||0)>.01){d.hoursLeft=1;d.paymentPaused=true;return}
+  const project=DEVELOPMENT_SITES.find(x=>x.id===d.id);if(!project)return;
+  state.properties.push({id:'built-'+d.id,developmentId:d.id,name:d.name,type:project.type,city:d.city,value:project.finishedValue,rent:project.rent,upkeep:project.upkeep,quality:76,purchasedDay:state.day,tenant:true});
   state.developments=state.developments.filter(x=>x.id!==d.id);
   log('Construction completed: '+d.name+'. The property is now generating rental income.');
  });
-}
-function propertyTotals(){
- const value=state.properties.reduce((s,p)=>s+p.value,0);
- const rent=state.properties.reduce((s,p)=>s+p.rent,0);
- const costs=state.properties.reduce((s,p)=>s+p.upkeep+(p.value*.000015),0);
- return {value,rent,costs,net:rent-costs};
-}
-function renderProperties(){renderDevelopments();
- const list=document.getElementById('propertyList'),market=document.getElementById('propertyMarket');if(!list||!market)return;
- const t=propertyTotals();
- document.getElementById('propertyValue').textContent=fmt(t.value);
- document.getElementById('propertyRent').textContent=fmt(t.rent);
- document.getElementById('propertyCosts').textContent=fmt(t.costs);
- document.getElementById('propertyNet').textContent=fmt(t.net);
- list.innerHTML=state.properties.map(p=>'<div class="business"><div class="biztop"><div><div class="bizname">'+esc(p.name)+' <span class="tag">'+esc(p.type)+'</span></div><div class="muted" style="font-size:11px">'+esc(p.city)+' · Purchased day '+p.purchasedDay+'</div></div><b>'+fmt(p.value)+'</b></div><div class="bizmetrics"><div><span>Rent / hr</span><b>'+fmt(p.rent)+'</b></div><div><span>Upkeep / hr</span><b>'+fmt(p.upkeep+p.value*.000015)+'</b></div><div><span>Tenant status</span><b>'+((p.tenant||true)?'Occupied':'Vacant')+'</b></div></div><div class="bizactions"><button class="ghost" onclick="renovateProperty(\''+p.id+'\')">Renovate</button><button class="ghost" onclick="sellProperty(\''+p.id+'\')">Sell property</button></div></div>').join('')||'<div class="empty">No property owned yet. Buy a commercial asset to begin collecting rent.</div>';
- market.innerHTML=PROPERTY_OFFERS.filter(o=>!state.properties.some(p=>p.id===o.id)).map(o=>'<div class="opportunity"><div class="eyebrow">'+esc(o.type)+' · '+esc(o.city)+'</div><h3>'+esc(o.name)+'</h3><div class="price">'+fmt(o.price)+'</div><div class="marketrow"><span>Estimated rent / hr</span><b>'+fmt(o.rent)+'</b></div><div class="marketrow"><span>Upkeep / hr</span><b>'+fmt(o.upkeep)+'</b></div><div class="marketrow"><span>Quality</span><b>'+o.quality+'/100</b></div><button style="width:100%;margin-top:12px" onclick="buyProperty(\''+o.id+'\')">Purchase property</button></div>').join('')||'<div class="empty">No further listed properties. New opportunities may appear in future updates.</div>';
-}
-function buyProperty(id){
- const o=PROPERTY_OFFERS.find(x=>x.id===id);if(!o||state.properties.some(p=>p.id===id))return;
- openModal('Purchase '+esc(o.name),'Acquire this commercial property in '+o.city+' for '+fmt(o.price)+'. It generates rent but also incurs upkeep and property costs.','<div class="marketrow"><span>Purchase price</span><b>'+fmt(o.price)+'</b></div><div class="marketrow"><span>Rent / hr</span><b>'+fmt(o.rent)+'</b></div><div class="marketrow"><span>Upkeep / hr</span><b>'+fmt(o.upkeep)+'</b></div><p class="muted">The property is purchased outright from available cash. Values can fluctuate with the property market.</p>',()=>{
-  if(state.cash<o.price){toast('Not enough available cash.');return}
-  state.cash-=o.price;state.properties.push({...o,value:o.price,purchasedDay:state.day,tenant:true});
-  log('Purchased '+o.name+' in '+o.city+' for '+fmt(o.price)+'.');render();toast('Commercial property acquired.');
- },'Complete purchase');
-}
-function renovateProperty(id){
- const p=state.properties.find(x=>x.id===id);if(!p)return;
- const cost=Math.round(p.value*.08);
- openModal('Renovate '+esc(p.name),'Invest '+fmt(cost)+' in improvements. Rent rises by 12%, property value by 7%, and upkeep increases slightly.', '<div class="marketrow"><span>Renovation cost</span><b>'+fmt(cost)+'</b></div><div class="marketrow"><span>New rent / hr</span><b>'+fmt(p.rent*1.12)+'</b></div>',()=>{
-  if(state.cash<cost){toast('Not enough available cash.');return}
-  state.cash-=cost;p.rent=Math.round(p.rent*1.12);p.value=Math.round(p.value*1.07);p.upkeep=Math.round(p.upkeep*1.08);p.quality=Math.min(100,p.quality+8);
-  log('Renovated '+p.name+' for '+fmt(cost)+'.');render();toast('Renovation complete.');
- },'Fund renovation');
-}
-function sellProperty(id){
- const p=state.properties.find(x=>x.id===id);if(!p)return;
- const proceeds=Math.round(p.value*.94);
- openModal('Sell '+esc(p.name),'Sell this property for an estimated '+fmt(proceeds)+' after transaction costs?', '<div class="marketrow"><span>Current valuation</span><b>'+fmt(p.value)+'</b></div><div class="marketrow"><span>Sale proceeds</span><b>'+fmt(proceeds)+'</b></div>',()=>{
-  state.cash+=proceeds;state.properties=state.properties.filter(x=>x.id!==id);
-  log('Sold '+p.name+' for '+fmt(proceeds)+'.');render();toast('Property sold.');
- },'Confirm sale');
 }
 function tickPropertyMarket(){
  state.properties.forEach(p=>{
@@ -318,5 +286,5 @@ function render(){renderProperties();let v=totalValue(),p=hourly();document.getE
 function saveGame(){localStorage.setItem("billionaireEmpireSave",JSON.stringify(state));toast("Game saved on this device.")}
 function autoSave(){try{localStorage.setItem("billionaireEmpireSave",JSON.stringify(state));}catch(e){}}
 function loadGame(){try{let s=JSON.parse(localStorage.getItem("billionaireEmpireSave"));if(s&&typeof s.cash==="number")state={...state,...s}}catch(e){}}
-loadGame();if(!Array.isArray(state.properties))state.properties=[];if(!Array.isArray(state.developments))state.developments=[];if(!Array.isArray(state.rivals))state.rivals=[{id:"r1",name:"Highstreet Holdings",sector:"Retail",strength:62,value:68000,locations:6},{id:"r2",name:"MetroServe Group",sector:"Services",strength:48,value:42000,locations:4},{id:"r3",name:"Cobalt Digital",sector:"Technology",strength:75,value:115000,locations:3},{id:"r4",name:"Bramble Hospitality",sector:"Food & Drink",strength:57,value:59000,locations:5},{id:"r5",name:"Apex Automotive",sector:"Automotive",strength:68,value:91000,locations:7}];state.businesses.forEach(b=>{if(typeof b.ownership!=='number')b.ownership=100;if(typeof b.franchises!=='number')b.franchises=0;if(typeof b.innovationBoost!=='number')b.innovationBoost=0;if(typeof b.insured!=='boolean')b.insured=false;if(!('research' in b))b.research=null;if(typeof b.reputation!=='number')b.reputation=b.quality||50;if(typeof b.competition!=='number')b.competition=10;if(typeof b.manager!=='boolean')b.manager=false});if(!Array.isArray(state.groups))state.groups=[];state.groups=state.groups.map(g=>({...g,members:Array.isArray(g.members)?g.members:[]}));if(!Array.isArray(state.contracts))state.contracts=[];if(!Array.isArray(state.acquisitions))state.acquisitions=[];render();setInterval(tick,1000);setInterval(autoSave,10000);
+loadGame();if(!Array.isArray(state.properties))state.properties=[];if(!Array.isArray(state.developments))state.developments=[];state.developments.forEach(d=>{if(typeof d.constructionPaid!=='number')d.constructionPaid=d.spent||0;if(typeof d.constructionRemaining!=='number')d.constructionRemaining=0;if(typeof d.loanBalance!=='number')d.loanBalance=0;if(typeof d.deposit!=='number')d.deposit=d.spent||0;});if(!Array.isArray(state.rivals))state.rivals=[{id:"r1",name:"Highstreet Holdings",sector:"Retail",strength:62,value:68000,locations:6},{id:"r2",name:"MetroServe Group",sector:"Services",strength:48,value:42000,locations:4},{id:"r3",name:"Cobalt Digital",sector:"Technology",strength:75,value:115000,locations:3},{id:"r4",name:"Bramble Hospitality",sector:"Food & Drink",strength:57,value:59000,locations:5},{id:"r5",name:"Apex Automotive",sector:"Automotive",strength:68,value:91000,locations:7}];state.businesses.forEach(b=>{if(typeof b.ownership!=='number')b.ownership=100;if(typeof b.franchises!=='number')b.franchises=0;if(typeof b.innovationBoost!=='number')b.innovationBoost=0;if(typeof b.insured!=='boolean')b.insured=false;if(!('research' in b))b.research=null;if(typeof b.reputation!=='number')b.reputation=b.quality||50;if(typeof b.competition!=='number')b.competition=10;if(typeof b.manager!=='boolean')b.manager=false});if(!Array.isArray(state.groups))state.groups=[];state.groups=state.groups.map(g=>({...g,members:Array.isArray(g.members)?g.members:[]}));if(!Array.isArray(state.contracts))state.contracts=[];if(!Array.isArray(state.acquisitions))state.acquisitions=[];render();setInterval(tick,1000);setInterval(autoSave,10000);
 </script></body></html>
