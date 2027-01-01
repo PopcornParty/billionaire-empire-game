@@ -27,7 +27,7 @@ const TYPES=[
 const LOCATIONS=["Southend-on-Sea","London","Manchester","Birmingham","Bristol","Leeds","Online / Nationwide"];
 let state={cash:10000,debt:0,hour:8,day:1,totalHours:0,businesses:[],properties:[],developments:[],groups:[],contracts:[],acquisitions:[{id:"a1",name:"Seaside Mini Mart",sector:"Retail",location:"Southend-on-Sea",price:14200,revenue:82,costs:47,staff:2,wage:12,value:16500,quality:64,branches:1},{id:"a2",name:"Copper Kettle Café",sector:"Food & Drink",location:"Bristol",price:21800,revenue:132,costs:83,staff:3,wage:13,value:24600,quality:78,branches:1},{id:"a3",name:"SwiftSpark Cleaning",sector:"Services",location:"London",price:11900,revenue:106,costs:54,staff:4,wage:11,value:13800,quality:58,branches:1},{id:"a4",name:"Northline Digital",sector:"Technology",location:"Manchester",price:38500,revenue:218,costs:126,staff:3,wage:18,value:43200,quality:72,branches:1},{id:"a5",name:"Parkway Car Care",sector:"Automotive",location:"Leeds",price:26700,revenue:158,costs:91,staff:3,wage:14,value:30100,quality:69,branches:2}],events:["You founded your holding company with £10,000 in starting capital."],rivals:[{id:"r1",name:"Highstreet Holdings",sector:"Retail",strength:62,value:68000,locations:6},{id:"r2",name:"MetroServe Group",sector:"Services",strength:48,value:42000,locations:4},{id:"r3",name:"Cobalt Digital",sector:"Technology",strength:75,value:115000,locations:3},{id:"r4",name:"Bramble Hospitality",sector:"Food & Drink",strength:57,value:59000,locations:5},{id:"r5",name:"Apex Automotive",sector:"Automotive",strength:68,value:91000,locations:7}],demand:100,inflation:2.4,rate:5,confidence:72,cycle:"Expansion",lastIncome:0};
 const fmt=n=>"£"+Math.round(n).toLocaleString("en-GB"), totalValue=()=>state.businesses.reduce((s,b)=>s+b.value,0)+((state.properties||[]).reduce((s,p)=>s+p.value,0))+((state.developments||[]).reduce((s,d)=>s+d.siteValue+d.spent,0));
-function hourly(){const pt=propertyTotals();return state.businesses.reduce((s,b)=>s+b.revenue-b.costs-b.staff*b.wage,0)+franchiseIncome()+pt.net-state.debt*(state.rate/100/24/30)}
+function hourly(){const pt=propertyTotals(),contracts=(state.contracts||[]).reduce((s,c)=>{const b=state.businesses.find(z=>z.id===c.businessId);return s+(b&&b.staff>=1?c.pay/24:0)},0);return state.businesses.reduce((s,b)=>s+b.revenue-b.costs-b.staff*b.wage,0)+franchiseIncome()+pt.net+contracts-state.debt*(state.rate/100/24/30)}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function log(s){state.events.unshift(s);state.events=state.events.slice(0,12)}
 function toast(s){let t=document.getElementById("toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1900)}
@@ -138,13 +138,6 @@ function processIncidents(){
   log((b.insured?'Insured incident at ':'Uninsured incident at ')+b.name+'. Repairs: '+fmt(loss)+(covered?' · insurer paid '+fmt(covered):' · no insurance cover')+'.');
  });
 }
-const PROPERTY_OFFERS=[
- {id:'p1',name:'High Street Retail Unit',type:'Retail unit',city:'Southend-on-Sea',price:68000,rent:13,upkeep:2,quality:68},
- {id:'p2',name:'Neighbourhood Office Suite',type:'Office',city:'Bristol',price:112000,rent:21,upkeep:4,quality:74},
- {id:'p3',name:'Small Industrial Workshop',type:'Industrial',city:'Leeds',price:89500,rent:19,upkeep:5,quality:62},
- {id:'p4',name:'City Centre Café Premises',type:'Hospitality',city:'Manchester',price:154000,rent:29,upkeep:7,quality:81},
- {id:'p5',name:'Distribution Warehouse',type:'Warehouse',city:'Birmingham',price:245000,rent:46,upkeep:12,quality:77}
-];
 const DEVELOPMENT_SITES=[
  {id:'d1',name:'Suburban Retail Parade',city:'Southend-on-Sea',site:32000,build:78000,hours:240,finishedValue:128000,rent:25,upkeep:6,type:'Retail parade'},
  {id:'d2',name:'Flexible Office Centre',city:'Bristol',site:54000,build:146000,hours:360,finishedValue:238000,rent:44,upkeep:11,type:'Office building'},
