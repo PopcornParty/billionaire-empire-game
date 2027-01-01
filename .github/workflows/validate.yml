@@ -1,0 +1,32 @@
+name: Validate game
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check embedded JavaScript syntax
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const match = html.match(/<script>([\s\S]*?)<\/script>/);
+          if (!match) throw new Error('No game script found');
+          new Function(match[1]);
+          console.log('Game JavaScript syntax is valid.');
+          NODE
+      - name: Check required game sections
+        run: |
+          grep -q 'id="overview"' index.html
+          grep -q 'id="businesses"' index.html
+          grep -q 'id="contracts"' index.html
+          grep -q 'function processContracts' index.html
+          echo "Required game sections are present."
