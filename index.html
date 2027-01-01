@@ -157,7 +157,7 @@ function creditProfile(){
  const distress=Math.max(0,state.distressHours||0);
  const missed=Math.max(0,state.repaymentPlan?.missed||0);
  const cashPenalty=state.cash<0?Math.min(120,Math.ceil(Math.abs(state.cash)/1000)*3):0;
- const operating=hourly()+(debtInterestPerHour());
+ const pt=propertyTotals();const contractRunRate=(state.contracts||[]).reduce((sum,item)=>{const business=state.businesses.find(b=>b.id===item.businessId);return sum+(business&&business.staff>=1?item.pay/24:0)},0);const operating=state.businesses.reduce((sum,b)=>sum+b.revenue-b.costs-b.staff*b.wage,0)+franchiseIncome()+pt.net+contractRunRate;
  let score=720+Math.min(45,Math.max(-45,state.cash/2000))-Math.min(210,leverage*210)-Math.min(110,distress*0.7)-Math.min(125,missed*25)-cashPenalty+(operating>0?20:operating<0?-25:0);
  score=Math.max(300,Math.min(850,Math.round(score)));
  const band=score>=780?"Excellent":score>=700?"Good":score>=620?"Fair":score>=540?"Weak":"Poor";
