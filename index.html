@@ -163,7 +163,7 @@ function startDevelopment(id){
  openModal('Develop '+esc(o.name),'Acquire the site and fund construction in stages.',fields,()=>{
   const borrowing=document.getElementById('developmentFinance').value==='1'?loan:0,required=o.site+deposit-borrowing;
   if(state.cash<required){toast('Not enough cash for the land and initial deposit.');return}
-  state.cash-=required;state.debt+=borrowing;
+  state.cash+=borrowing-(o.site+deposit);state.debt+=borrowing;
   state.developments.push({...o,hoursLeft:o.hours,totalHours:o.hours,siteValue:o.site,spent:deposit,constructionPaid:deposit,constructionRemaining:o.build-deposit,deposit,loanBalance:borrowing,startedDay:state.day});
   log('Started '+o.name+'. Initial cash contribution: '+fmt(required)+(borrowing?' · development loan: '+fmt(borrowing):'')+'.');render();toast('Development project started.');
  },'Start development');
