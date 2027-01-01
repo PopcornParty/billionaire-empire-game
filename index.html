@@ -133,7 +133,7 @@ function processIncidents(){
   b.value=Math.max(100,b.value-loss);
   const covered=b.insured?Math.round(loss*.8):0;
   const outOfPocket=loss-covered;
-  state.cash-=outOfPocket;
+  state.cash-=loss;
   if(covered)state.cash+=covered;
   log((b.insured?'Insured incident at ':'Uninsured incident at ')+b.name+'. Repairs: '+fmt(loss)+(covered?' · insurer paid '+fmt(covered):' · no insurance cover')+'.');
  });
