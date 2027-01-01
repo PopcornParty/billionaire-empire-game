@@ -125,9 +125,87 @@ button.ghost:hover:not(:disabled){background:#f5f7fa;border-color:#cbd5e1;box-sh
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 
+
+/* EXECUTIVE UI POLISH */
+:root{--accent:#315eea;--accent-soft:#edf2ff;--surface:#fff;--surface-2:#f7f9fc;--text-2:#536174}
+::selection{background:#dce6ff;color:#172943}
+button:focus-visible,.nav:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7c9aff;outline-offset:2px}
+.top{position:relative}
+.topright .pill:first-child{background:#edf2ff;color:#294caa;border-color:#dfe7ff;font-weight:800}
+.topright .pill:nth-child(2){letter-spacing:.08em;font-size:9px;font-weight:800}
+.side{display:flex;flex-direction:column;gap:4px;min-height:calc(100vh - 130px)}
+.side:after{content:"INDEPENDENT BUSINESS SIMULATION";display:block;margin:auto 10px 8px;padding-top:14px;border-top:1px solid #ffffff18;color:#74859e;font-size:8px;line-height:1.6;letter-spacing:.13em}
+.nav{position:relative;min-height:43px;gap:12px}
+.navicon{width:23px;height:23px;display:grid;place-items:center;border-radius:7px;background:#ffffff0c;color:#a9b9d1;font-size:14px;font-style:normal;flex:none}
+.nav.active .navicon{background:#ffffff24;color:white}
+.nav>span{flex:1}
+.nav small{min-width:22px;text-align:center}
+.welcome{min-height:160px}
+.welcome>div{max-width:620px}
+.welcome>button{white-space:nowrap}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.stat{min-height:118px;display:flex;flex-direction:column;justify-content:center}
+.stat strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .delta{line-height:1.45}
+.tab.active{animation:tabEnter .22s ease both}
+@keyframes tabEnter{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.tab:not(#overview):before{display:block;margin:2px 0 15px;color:#7d899a;font-size:9px;font-weight:850;letter-spacing:.19em;text-transform:uppercase}
+#businesses:before{content:"PORTFOLIO / OPERATIONS"}
+#market:before{content:"GROWTH / OPPORTUNITIES"}
+#acquisitions:before{content:"MERGERS & ACQUISITIONS"}
+#property:before{content:"ASSETS / DEVELOPMENT"}
+#groups:before{content:"CORPORATE STRUCTURE"}
+#contracts:before{content:"RECURRING REVENUE"}
+#finance:before{content:"CAPITAL / RISK / CREDIT"}
+#people:before{content:"ORGANISATION / WORKFORCE"}
+#world:before{content:"MACROECONOMY / COMPETITION"}
+.panel{background:rgba(255,255,255,.94)}
+.panelhead{min-height:27px}
+.panelhead>div{min-width:0}
+.panelhead .muted{line-height:1.55}
+.marketrow{gap:14px}
+.marketrow>span{min-width:0}
+.marketrow>b{white-space:nowrap;text-align:right}
+.business .biztop>div:first-child{min-width:0}
+.bizname{overflow-wrap:anywhere}
+.bizmetrics>div{border:1px solid #edf0f5}
+.bizactions button{min-height:34px}
+.opportunity{display:flex;flex-direction:column;align-items:stretch}
+.opportunity .price{margin-top:auto;padding-top:10px}
+.field input,.field select{min-height:43px}
+.modalback{overflow-y:auto}
+.modal{max-height:min(88vh,780px);overflow-y:auto}
+.modalfoot{position:sticky;bottom:-19px;padding:12px 0 2px;background:#fff}
+.empty:before{content:"";display:block;width:34px;height:3px;margin:0 auto 12px;border-radius:9px;background:#dce5f6}
+#overview .grid>div>.panel:first-child{min-height:190px}
+#overview .grid>div:last-child .panel{box-shadow:0 8px 24px rgba(18,31,52,.045)}
+#overview .grid>div:last-child .panel:last-child{background:linear-gradient(145deg,#fff,#f8faff)}
+#overview .grid>div:last-child .panel:last-child button{min-height:42px;text-align:left}
+#overview .grid>div:last-child .panel:last-child button:after{content:"→";float:right;color:#7185b0}
+@media(min-width:851px){.side{max-height:calc(100vh - 36px);overflow-y:auto;scrollbar-width:thin}.main{max-width:1180px}.layout{grid-template-columns:226px minmax(0,1fr);align-items:start}.welcome{margin-top:1px}}
+@media(max-width:850px){.side{min-height:0;flex-direction:row;align-items:center;gap:4px}.side:after{display:none}.nav{min-height:39px;gap:7px}.navicon{width:20px;height:20px}.nav>span{flex:none}.nav small{display:inline-block}}
+@media(max-width:520px){
+ .topright .pill:nth-child(2){display:none}
+ .topright .pill:first-child{font-size:9px;padding:7px 8px}
+ .side{padding:6px;border-radius:12px;gap:3px}
+ .nav{padding:8px 9px;gap:6px;border-radius:9px}
+ .navicon{width:18px;height:18px;font-size:12px}
+ .nav>span{font-size:10px}
+ .nav small{font-size:9px;padding:2px 5px;min-width:18px}
+ .welcome{min-height:0}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stat{min-height:102px}
+ .panelhead{align-items:flex-start}
+ .panelhead>button{flex:none}
+ .marketrow{font-size:11px}
+ .modalback{align-items:flex-end;padding:8px}
+ .modal{border-radius:20px 20px 12px 12px;max-height:90dvh}
+ .modalfoot{bottom:-15px}
+}
+@media(prefers-reduced-motion:reduce){.tab.active{animation:none}}
 </style></head><body><div class="app">
 <header class="top"><div class="brand">BILLIONAIRE<span>THE EMPIRE GAME</span></div><div class="topright"><div class="pill" id="clock">DAY 1 · 08:00</div><div class="pill">UK ECONOMY</div><button class="secondary" onclick="saveGame()">Save</button></div></header>
-<div class="layout"><aside class="side"><button class="nav active" data-tab="overview">▦ <span>Overview</span></button><button class="nav" data-tab="businesses">▤ <span>Businesses</span><small id="bizcount">0</small></button><button class="nav" data-tab="market">⌂ <span>Market</span></button><button class="nav" data-tab="acquisitions">▧ <span>Acquisitions</span></button><button class="nav" data-tab="property">⌂ <span>Property</span></button><button class="nav" data-tab="groups">▥ <span>Corporate groups</span></button><button class="nav" data-tab="contracts">▣ <span>Contracts</span><small id="contractcount">0</small></button><button class="nav" data-tab="finance">£ <span>Finance</span></button><button class="nav" data-tab="people">♙ <span>People</span></button><button class="nav" data-tab="world">◎ <span>World</span></button></aside>
+<div class="layout"><aside class="side" aria-label="Main navigation"><button class="nav active" data-tab="overview"><i class="navicon" aria-hidden="true">▦</i><span>Overview</span></button><button class="nav" data-tab="businesses"><i class="navicon" aria-hidden="true">▤</i><span>Businesses</span><small id="bizcount">0</small></button><button class="nav" data-tab="market"><i class="navicon" aria-hidden="true">⌂</i><span>Market</span></button><button class="nav" data-tab="acquisitions"><i class="navicon" aria-hidden="true">▧</i><span>Acquisitions</span></button><button class="nav" data-tab="property"><i class="navicon" aria-hidden="true">⌂</i><span>Property</span></button><button class="nav" data-tab="groups"><i class="navicon" aria-hidden="true">▥</i><span>Corporate groups</span></button><button class="nav" data-tab="contracts"><i class="navicon" aria-hidden="true">▣</i><span>Contracts</span><small id="contractcount">0</small></button><button class="nav" data-tab="finance"><i class="navicon" aria-hidden="true">£</i><span>Finance</span></button><button class="nav" data-tab="people"><i class="navicon" aria-hidden="true">♙</i><span>People</span></button><button class="nav" data-tab="world"><i class="navicon" aria-hidden="true">◎</i><span>World</span></button></aside>
 <main class="main"><div class="welcome"><div><div class="eyebrow">YOUR HOLDINGS · UNITED KINGDOM</div><h1>Build your empire.</h1><div class="sub">No fixed path. Your decisions shape the company.</div></div><button onclick="openCreate()">＋ Start a business</button></div>
 <div class="stats"><div class="stat"><label>AVAILABLE CASH</label><strong id="cash">£10,000</strong><div class="delta" id="cashdelta">Ready to deploy</div></div><div class="stat"><label>NET WORTH</label><strong id="networth">£10,000</strong><div class="delta">Cash + business value − debt</div></div><div class="stat"><label>HOURLY PROFIT</label><strong id="profit">£0</strong><div class="delta">After operating costs</div></div><div class="stat"><label>BUSINESS VALUE</label><strong id="bizvalue">£0</strong><div class="delta" id="bizdelta">Your portfolio</div></div></div>
 <section id="overview" class="tab active"><div class="grid"><div><div class="panel"><div class="panelhead"><h2>Your businesses</h2><button class="ghost" onclick="switchTab('businesses')">View all →</button></div><div id="overviewBiz"></div></div><div class="panel"><div class="panelhead"><h2>Recent activity</h2><span class="muted">LIVE LOG</span></div><div class="feed" id="feed"></div></div></div><div><div class="panel"><div class="panelhead"><h2>Economic snapshot</h2><span class="tag" id="economyTag">Stable</span></div><div class="marketrow"><span class="muted">Consumer demand</span><b id="demand">100%</b></div><div class="marketrow"><span class="muted">Inflation</span><b id="inflation">2.4%</b></div><div class="marketrow"><span class="muted">Interest rate</span><b id="rate">5.0%</b></div><div class="marketrow"><span class="muted">Business confidence</span><b id="confidence">72/100</b></div></div><div class="panel"><div class="panelhead"><h2>Quick decisions</h2></div><button class="secondary" style="width:100%;margin-bottom:8px" onclick="switchTab('market')">Explore opportunities</button><button class="secondary" style="width:100%" onclick="switchTab('finance')">Review finances</button></div></div></div></section>
